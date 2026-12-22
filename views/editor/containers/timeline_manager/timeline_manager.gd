@@ -107,28 +107,7 @@ func _deleting_layers() -> void:
 	if not current_list or not _project:
 		return
 
-	var deleting_idx := current_list.selected_indices
-	deleting_idx.sort()
-	deleting_idx.reverse()
-
-	var frames := _project.frames
-
-	for idx in deleting_idx:
-		if frames.size() == 1 && deleting_idx.size() == frames[0].layers.size():
-			return
-		current_list.displayed_page.delete_layer(idx)
-
-	for frame_index in range(frames.size() - 1, -1, -1):
-		if frames[frame_index].layers.is_empty() && frames.size() > 1:
-			_project.delete_frame(frame_index)
-
-	if _project.current_frame >= frames.size():
-		_project.set_frame(frames.size() - 1)
-
-	if _project.current_layer >= frames[_project.current_frame].layers.size():
-		_project.set_layer(frames[_project.current_frame].layers.size() - 1)
-
-	setup_image_timeline()
+	current_list.displayed_page.delete_layers(current_list.selected_indices)
 
 
 func _copying_layers(pasteboard: Array[Image], names: Array[String]) -> void:

@@ -17,6 +17,8 @@ var emulated_touch_start: Vector2
 var emulated_touch_stroke_active: bool = false
 var current_tool: Tool:
 	set(value):
+		if current_tool != value and project:
+			project.finish_pending_edit.emit()
 		current_tool = value
 		tool_changed.emit(value)
 
@@ -45,7 +47,11 @@ func new_project() -> void:
 
 ## Loads a provided [param project] into the editor.
 func load_project(p: Project) -> void:
+	if project:
+		project.finish_pending_edit.emit()
 	project = p
+	if project:
+		project.attach_history()
 	page_controls.attach_project(project)
 	canvas.attach_project(project)
 	playback_manager.attach_project(project)
@@ -65,14 +71,29 @@ func unload_project() -> void:
 
 ## Calls UndoRedo's Undo function.
 func undo() -> void:
+	if project:
+		project.finish_pending_edit.emit()
 	if project and project.undo_redo.has_undo():
 		project.undo_redo.undo()
 
 
 ## Calls UndoRedo's Redo function.
 func redo() -> void:
+	if project:
+		project.finish_pending_edit.emit()
 	if project and project.undo_redo.has_redo():
 		project.undo_redo.redo()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and project and current_tool is Dragger:
+		project.finish_pending_edit.emit()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if current_tool is Dragger and current_tool.dragging and event.is_action_pressed("ui_cancel"):
+		current_tool.cancel_drag()
+		get_viewport().set_input_as_handled()
+
 
 func _handle_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouse:

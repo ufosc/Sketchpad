@@ -17,3 +17,11 @@ data_*/
 mono_crash.*.json
 
 Builds/
+
+# Local editor settings
+.vscode/settings.json
+/AGENTS.md
+
+# OS-specific files
+.DS_Store
+Thumbs.db

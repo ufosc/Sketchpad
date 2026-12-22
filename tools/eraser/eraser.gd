@@ -121,6 +121,8 @@ func generate_filter() -> Texture2D:
 	var key := [img.get_size(), img.get_format(), img.get_data(), size_px, hardness]
 	if filter != null and _filter_key == key:
 		return filter
+	# The headless renderer can return a shared template image.
+	img = img.duplicate()
 	img.resize(size_px, size_px)
 	var center = Vector2(size_px * 0.5, size_px * 0.5)
 	var radius = size_px * 0.5 * sqrt(2)

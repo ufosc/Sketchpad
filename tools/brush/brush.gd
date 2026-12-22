@@ -185,6 +185,8 @@ func generate_stamp() -> Texture2D:
 	var key := [img.get_size(), img.get_format(), img.get_data(), size_px, hardness, scaling_filter]
 	if stamp_tex != null and _stamp_key == key:
 		return stamp_tex
+	# The headless renderer can return a shared template image.
+	img = img.duplicate()
 	img.resize(size_px, size_px, scaling_filter)
 	var center = Vector2(size_px * 0.5, size_px * 0.5)
 	var radius = size_px * 0.5 * sqrt(2)

@@ -17,3 +17,18 @@ data_*/
 mono_crash.*.json
 
 Builds/
+
+# Local editor settings
+.vscode/settings.json
+/AGENTS.md
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Local drawing diagnostics and generated reports
+/test/benchmark/
+/test/local/
+/test/performance/results/
+/test/gpu/drawable_probe.gd*
+/Sketchpad-Performance-Baseline.docx

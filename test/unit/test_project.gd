@@ -243,3 +243,96 @@ func test_delete_frame_clamps_current_frame():
 
 	assert_eq(project.current_frame, 0, "Current frame clamped into the shortened timeline")
 	assert_signal_emitted_with_parameters(project, "new_current_page", [project.frames[0]])
+
+
+func test_layer_structure_and_pixels_replay_in_order() -> void:
+	var page := project.get_current_page()
+	var id := page.layer_id(1)
+	var before := page.layers[1].get_data()
+	var ink := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	ink.fill(Color.RED)
+	project.commit_stroke(page, 1, Rect2i(2, 2, 2, 2), ink)
+	page.create_layer(width, height, Color.BLUE, 1)
+	assert_eq(page.find_layer(id), 2)
+	page.delete_layers([2, 0])
+	assert_eq(page.layers.size(), 1)
+	assert_eq(page.layers[0].get_pixel(2, 2), Color.BLUE)
+	project.undo_redo.undo()
+	assert_eq(page.layers.size(), 3)
+	assert_eq(page.layers[2].get_pixel(2, 2), Color.RED)
+	project.undo_redo.undo()
+	assert_eq(page.find_layer(id), 1)
+	project.undo_redo.undo()
+	assert_eq(page.layers[1].get_data(), before)
+	for step in 3:
+		project.undo_redo.redo()
+	assert_eq(page.layers.size(), 1)
+	assert_eq(page.layers[0].get_pixel(2, 2), Color.BLUE)
+
+
+func test_delete_all_layers_restores_frame_before_undoing_edit() -> void:
+	var page := project.next_page(false)
+	var original := page.layers[1].get_data()
+	var image := page.layers[1].duplicate() as Image
+	image.fill(Color.BLUE)
+	project.edit_current_layer(1, image)
+	page.delete_layers([0, 1])
+	assert_eq(project.frames.size(), 1)
+	project.undo_redo.undo()
+	assert_eq(project.get_current_page(), page)
+	assert_eq(page.layers[1].get_pixel(0, 0), Color.BLUE)
+	project.undo_redo.undo()
+	assert_eq(page.layers[1].get_data(), original)
+	project.undo_redo.redo()
+	project.undo_redo.redo()
+	assert_eq(project.frames.size(), 1)
+	var remaining := project.get_current_page()
+	var count := project.undo_redo.get_history_count()
+	remaining.delete_layers([0, 1])
+	assert_eq(remaining.layers.size(), 2)
+	assert_eq(project.undo_redo.get_history_count(), count)
+
+
+func test_history_releases_project_and_detached_frame() -> void:
+	var other := Project.new()
+	other.new_project(16, 16)
+	var detached := other.next_page(false)
+	detached.create_layer(16, 16)
+	other.edit_current_layer(1, detached.layers[0])
+	other.delete_frame(1)
+	var owner_ref: WeakRef = weakref(other)
+	var page_ref: WeakRef = weakref(detached)
+	detached = null
+	other = null
+	assert_null(owner_ref.get_ref())
+	assert_null(page_ref.get_ref())
+
+
+func test_reopened_project_refreshes_canvas_after_layer_changes() -> void:
+	if DisplayServer.get_name() == "headless":
+		pending("Requires GPU textures")
+		return
+	project.new_page()
+	var path := "user://reload_%d.res" % Time.get_ticks_usec()
+	assert_eq(ResourceSaver.save(project, path), OK)
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Project
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var editor: Editor = load("res://views/editor/editor.tscn").instantiate()
+	add_child_autofree(editor)
+	editor.load_project(restored)
+	editor.load_project(restored)
+	restored.set_frame(1)
+	var page := restored.frames[1]
+	assert_true(page.page_update.is_connected(restored._on_page_update))
+	assert_true(restored.frames_update.is_connected(restored._on_frame_update))
+	assert_eq(editor.canvas.layers_node.get_child_count(), page.layers.size())
+	watch_signals(restored)
+	page.create_layer(width, height, Color.RED)
+	assert_signal_emit_count(restored, "frames_update", 1)
+	assert_eq(editor.canvas.layers_node.get_child_count(), 3)
+	var sprite := editor.canvas.layers_node.get_child(2) as Sprite2D
+	assert_eq(sprite.texture, page.get_content()[2])
+	assert_eq(sprite.texture.get_image().get_data(), page.layers[2].get_data())
+	restored.undo_redo.undo()
+	assert_eq(editor.canvas.layers_node.get_child_count(), 2)
+	await get_tree().process_frame

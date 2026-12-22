@@ -76,6 +76,7 @@ func set_data(pg: Page) -> void:
 	selected_indices.clear()
 	last_selected_index = -1
 
+	var textures := pg.get_content()
 	for i in range(displayed_page.layers.size()):
 		var layer_name := "layer " + str(i)
 		if i < pg.names.size() and not pg.names[i].is_empty():
@@ -84,11 +85,11 @@ func set_data(pg: Page) -> void:
 			pg.names.append(layer_name)
 		else:
 			pg.names[i] = layer_name
-		var cell := create_cell(layer_name, pg.layers[i], i)
+		var cell := create_cell(layer_name, textures[i], i)
 		grid.add_child(cell)
 
 
-func create_cell(text: String, image: Image, index: int) -> PanelContainer:
+func create_cell(text: String, texture: Texture2D, index: int) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = cell_min_size
 
@@ -103,8 +104,6 @@ func create_cell(text: String, image: Image, index: int) -> PanelContainer:
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var texture := ImageTexture.create_from_image(image)
 
 	var thumbnail_holder := Control.new()
 	thumbnail_holder.custom_minimum_size = Vector2(40, 40)
@@ -227,19 +226,14 @@ func paste(pasteboard: Array[Image], names: Array[String]) -> void:
 	if current_layer == -1 or pasteboard.is_empty():
 		return
 
-	for i in range(pasteboard.size() - 1, -1, -1):
-		var layer_name := "layer " + str(current_layer + i + 1)
-		if i < names.size() and not names[i].is_empty():
-			layer_name = names[i]
-		displayed_page.insert_layer(current_layer + 1, pasteboard[i], layer_name)
+	displayed_page.insert_layers(current_layer + 1, pasteboard, names)
 
 
 func cut() -> void:
 	if current_layer == -1:
 		return
 	copy()
-	for i in selected_indices:
-		displayed_page.delete_layer(i)
+	displayed_page.delete_layers(selected_indices)
 
 
 func _on_label_gui_input(event: InputEvent, label: Label, index: int) -> void:

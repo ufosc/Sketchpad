@@ -73,9 +73,26 @@ func attach_project(project: Project) -> void:
 		onion_skin_renderer.attach_project(null)
 
 
+# Keep the preview through a page redraw while its layer is being dragged.
+var _moving_texture: Texture2D
+var _moving_offset := Vector2.ZERO
+
+
+func preview_layer_move(texture: Texture2D, offset: Vector2) -> void:
+	var previous := _moving_texture
+	_moving_texture = texture
+	_moving_offset = offset
+	for sprite: Sprite2D in layers_node.get_children():
+		if sprite.texture == texture:
+			sprite.position = offset
+		elif sprite.texture == previous:
+			sprite.position = Vector2.ZERO
+
+
 ## Refreshes canvas sprites to current page. [br]
 ## [param page] - Page to render.
 func render_page(page: Page) -> void:
+	_update_dynamic(_project.current_layer)
 	control_node.size = Vector2(_project.width, _project.height)
 	control_node.position = -(control_node.size / 2.0)
 
@@ -92,6 +109,8 @@ func render_page(page: Page) -> void:
 		layers_node.add_child(sprite)
 		if sprite is Sprite2D:
 			sprite.texture = texture
+			if texture == _moving_texture:
+				sprite.position = _moving_offset
 			sprite.z_index = i
 		i += 3
 
@@ -115,59 +134,6 @@ func toggle_onion_skin() -> void:
 ## Sets the number of ghost frames to display backwards.
 func set_onion_skin_depth(new_depth: int) -> void:
 	onion_skin_renderer.set_depth(new_depth)
-
-
-## Bakes [code]dynamic_node[/code] contents to the current page.
-func bake_page() -> void:
-	# Getting items from our project.
-	var current_page = _project.frames[_project.current_frame]
-	var current_layer = _project.current_layer
-
-	bake_viewport.size = Vector2(_project.width, _project.height)
-	bake_viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
-	bake_viewport.transparent_bg = true
-
-	# Preventing the odd flicker between render and baking.
-	for node in dynamic_node.get_children():
-		var new_node = node.duplicate()
-		bake_node.add_child(new_node)
-
-	# Taking the snapshot of our dynamic node.
-	bake_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-
-	# Baking ontop of the existing layer.
-	var texture_to_bake = bake_viewport.get_texture()
-	var image_to_bake = texture_to_bake.get_image()
-
-	# Convert premultiply RGB to normal RGB
-	for y in image_to_bake.get_height():
-		for x in image_to_bake.get_width():
-			var c = image_to_bake.get_pixel(x, y)
-			if c.a > 0.0:
-				c.r /= c.a
-				c.g /= c.a
-				c.b /= c.a
-			image_to_bake.set_pixel(x, y, c)
-
-	var layer_image = current_page.layers[current_layer].duplicate()
-	layer_image.blend_rect(
-		image_to_bake, Rect2(Vector2.ZERO, image_to_bake.get_size()), Vector2.ZERO
-	)
-
-	#current_page.set_layer(current_layer, layer_image)
-	_project.edit_current_layer(current_layer, layer_image)
-
-	# Clearing dynamic and viewport now that it is baked.
-	for node in bake_node.get_children():
-		bake_node.remove_child(node)
-		node.queue_free()
-
-	for node in dynamic_node.get_children():
-		dynamic_node.remove_child(node)
-		node.queue_free()
-
-	_project.get_current_page()
 
 
 func _on_gui_input(event: InputEvent) -> void:

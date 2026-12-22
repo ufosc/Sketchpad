@@ -5,60 +5,80 @@ extends Tool
 
 var dragging := false
 var _start_mouse := Vector2.ZERO
-var _drag_sprite: Sprite2D = null
-var _layer_image: Image = null
+var _offset := Vector2.ZERO
+var _canvas: Canvas
+var _project: Project
+var _page: Page
+var _layer_id: int
+var _texture: Texture2D
+var _source: Image
+
 
 func _init() -> void:
 	name = "Dragger"
 
-func on_pointer_down(_position: Vector2, _canvas: Canvas) -> void:
-	if not _canvas or not _canvas._project:
+
+func on_pointer_down(position: Vector2, canvas: Canvas) -> void:
+	_finish_drag()
+	if not canvas or not canvas._project:
 		return
-
-	var project: Project = _canvas._project
-	var page: Page = project.frames[project.current_frame]
-	var layer: Image = page.layers[project.current_layer]
-
+	var page := canvas._project.get_current_page()
+	if not page or page.layers.is_empty():
+		return
+	_canvas = canvas
+	_project = canvas._project
+	_page = page
+	var idx := _project.current_layer
+	_layer_id = page.layer_id(idx)
+	_texture = page.get_content()[idx]
+	_source = page.layers[idx].duplicate()
+	_start_mouse = position
+	_offset = Vector2.ZERO
 	dragging = true
-	_start_mouse = _position
-	_layer_image = layer.duplicate()
+	_project.finish_pending_edit.connect(_finish_drag)
+	_project.new_current_page.connect(_selection_changed)
+	_project.new_current_layer.connect(_selection_changed)
+	_canvas.tree_exiting.connect(_finish_drag)
 
-	# Remove the original so the dragged copy is not duplicated.
-	layer.fill(Color.TRANSPARENT)
-	page.set_layer(project.current_layer, layer)
 
-	if _drag_sprite:
-		_drag_sprite.queue_free()
+func _selection_changed(_selection: Variant) -> void:
+	if _project.get_current_page() != _page or _page.find_layer(_layer_id) != _project.current_layer:
+		_finish_drag()
 
-	_drag_sprite = Sprite2D.new()
-	_drag_sprite.texture = ImageTexture.create_from_image(_layer_image)
-	_drag_sprite.centered = false
-	_drag_sprite.position = Vector2.ZERO
-	_drag_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_canvas.dynamic_node.add_child(_drag_sprite)
 
-func on_pointer_move(_position: Vector2, _canvas: Canvas) -> void:
-	if not dragging or not _drag_sprite:
-		return
+func on_pointer_move(position: Vector2, canvas: Canvas) -> void:
+	if dragging and canvas == _canvas:
+		_offset = position - _start_mouse
+		canvas.preview_layer_move(_texture, _offset)
 
-	_drag_sprite.position = _position - _start_mouse
 
 func on_pointer_up(position: Vector2, canvas: Canvas) -> void:
+	if dragging and canvas == _canvas:
+		_offset = position - _start_mouse
+		_finish_drag()
+
+
+func cancel_drag() -> void:
+	_offset = Vector2.ZERO
+	_finish_drag()
+
+
+func _finish_drag() -> void:
 	if not dragging:
 		return
-
 	dragging = false
-
-	if _drag_sprite:
-		_drag_sprite.queue_free()
-		_drag_sprite = null
-
-	if _layer_image and canvas and canvas._project:
-		var project: Project = canvas._project
-		var page: Page = project.frames[project.current_frame]
-		var layer = page.layers[project.current_layer].duplicate()
-		var offset = position - _start_mouse
-		var moved = Image.create_empty(layer.get_width(), layer.get_height(), false, Image.FORMAT_RGBA8)
-		moved.blend_rect(_layer_image, Rect2(Vector2.ZERO, _layer_image.get_size()), offset)
-		project.edit_current_layer(project.current_layer, moved, _layer_image)
-		_layer_image = null
+	_project.finish_pending_edit.disconnect(_finish_drag)
+	_project.new_current_page.disconnect(_selection_changed)
+	_project.new_current_layer.disconnect(_selection_changed)
+	_canvas.tree_exiting.disconnect(_finish_drag)
+	_canvas.preview_layer_move(null, Vector2.ZERO)
+	var shift := Vector2i(_offset)
+	if shift != Vector2i.ZERO and _project.frames.has(_page) and _page.find_layer(_layer_id) >= 0:
+		var moved := Image.create_empty(_source.get_width(), _source.get_height(), false, Image.FORMAT_RGBA8)
+		moved.blit_rect(_source, Rect2i(Vector2i.ZERO, _source.get_size()), shift)
+		_project.edit_layer(_page, _layer_id, moved, _source)
+	_source = null
+	_texture = null
+	_page = null
+	_project = null
+	_canvas = null

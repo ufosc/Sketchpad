@@ -58,9 +58,9 @@ func assign_tool(new_tool: Tool) -> void:
 
 
 func _on_thickness_changed(value: float) -> void:
-	var size := int(round(value))
-	thick_label.text = "%dpx" % size
-	tool.width = size
+	var width := int(round(value))
+	thick_label.text = "%dpx" % width
+	tool.width = width
 	tool.emit_signal("settings_changed")
 
 

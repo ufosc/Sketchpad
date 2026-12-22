@@ -4,11 +4,12 @@ extends Resource
 signal page_update
 signal structure_requested(page: Page, changes: Array[LayerChange], adding: bool)
 
+static var _copy_patch: ShaderMaterial
+
 @export var layers: Array[Image] = []
 @export var names: Array[String] = []
 
 var textures: Array[DrawableTexture2D] = []
-static var _copy_patch: ShaderMaterial
 var _stroke_buffer: Image
 var _layer_ids: Array[int] = []
 
@@ -201,7 +202,9 @@ func insert_layers(idx: int, images: Array[Image], labels: Array[String]) -> voi
 	for i in images.size():
 		if not images[i] or images[i].is_empty():
 			return
-		var title := labels[i] if i < labels.size() and not labels[i].is_empty() else "layer " + str(idx + i)
+		var title := (
+			labels[i] if i < labels.size() and not labels[i].is_empty() else "layer " + str(idx + i)
+		)
 		changes.append(LayerChange.new(idx + i, images[i].duplicate(), title))
 	_request_change(changes, true)
 

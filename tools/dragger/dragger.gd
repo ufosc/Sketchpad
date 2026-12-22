@@ -74,7 +74,9 @@ func _finish_drag() -> void:
 	_canvas.preview_layer_move(null, Vector2.ZERO)
 	var shift := Vector2i(_offset)
 	if shift != Vector2i.ZERO and _project.frames.has(_page) and _page.find_layer(_layer_id) >= 0:
-		var moved := Image.create_empty(_source.get_width(), _source.get_height(), false, Image.FORMAT_RGBA8)
+		var moved := Image.create_empty(
+			_source.get_width(), _source.get_height(), false, Image.FORMAT_RGBA8
+		)
 		moved.blit_rect(_source, Rect2i(Vector2i.ZERO, _source.get_size()), shift)
 		_project.edit_layer(_page, _layer_id, moved, _source)
 	_source = null

@@ -1,6 +1,8 @@
 class_name Brush
 extends Tool
 
+static var _alpha_table: ImageTexture
+
 @export var title: String = "Brush"
 @export var original_stamp: Texture2D = PlaceholderTexture2D.new()
 
@@ -17,7 +19,6 @@ var _canvas: Canvas
 var _project: Project
 var _page: Page
 var _layer: DrawableTexture2D
-static var _alpha_table: ImageTexture
 var _unpremultiply := ShaderMaterial.new()
 var _ink := ShaderMaterial.new()
 var _clear := ShaderMaterial.new()
@@ -49,7 +50,10 @@ func on_pointer_down(_position: Vector2, canvas: Canvas) -> void:
 	# Reuse a single surface for consecutive strokes of the same canvas size.
 	if not _stroke or _stroke.get_size() != Vector2(_project.width, _project.height):
 		_stroke = DrawableTexture2D.new()
-		_stroke.setup(_project.width, _project.height, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color(0, 0, 0, 0))
+		_stroke.setup(
+			_project.width, _project.height, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8,
+			Color(0, 0, 0, 0)
+		)
 	elif _dirty.has_area():
 		_stroke.blit_rect(_dirty, stamp_tex, Color.WHITE, 0, _clear)
 	_dirty = Rect2i()
@@ -151,7 +155,10 @@ func _read_stroke() -> Image:
 
 
 static func _valid_rgba(image: Image, size: Vector2i) -> bool:
-	return image != null and not image.is_empty() and image.get_size() == size and image.get_format() == Image.FORMAT_RGBA8
+	return (
+		image != null and not image.is_empty()
+		and image.get_size() == size and image.get_format() == Image.FORMAT_RGBA8
+	)
 
 
 func _read_full() -> Image:

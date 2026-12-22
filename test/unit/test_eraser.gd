@@ -1,5 +1,7 @@
 extends GutTest
 
+const CanvasScene := preload("res://system/canvas/canvas.tscn")
+
 var eraser: Eraser
 
 
@@ -40,7 +42,7 @@ func test_live_erase_and_history() -> void:
 	if DisplayServer.get_name() == "headless":
 		pending("Requires GPU readback")
 		return
-	var canvas: Canvas = load("res://system/canvas/canvas.tscn").instantiate()
+	var canvas: Canvas = CanvasScene.instantiate()
 	add_child_autofree(canvas)
 	var project := Project.new()
 	project.new_project(16, 16)
@@ -75,7 +77,7 @@ func test_switching_frames_commits_to_original_page() -> void:
 	if DisplayServer.get_name() == "headless":
 		pending("Requires GPU readback")
 		return
-	var canvas: Canvas = load("res://system/canvas/canvas.tscn").instantiate()
+	var canvas: Canvas = CanvasScene.instantiate()
 	add_child_autofree(canvas)
 	var project := Project.new()
 	project.new_project(16, 16)
@@ -95,7 +97,7 @@ func test_brush_and_eraser_history_across_patch_and_full_layer() -> void:
 	if DisplayServer.get_name() == "headless":
 		pending("Requires GPU readback")
 		return
-	var canvas: Canvas = load("res://system/canvas/canvas.tscn").instantiate()
+	var canvas: Canvas = CanvasScene.instantiate()
 	add_child_autofree(canvas)
 	var project := Project.new()
 	project.new_project(16, 16)

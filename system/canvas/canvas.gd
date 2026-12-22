@@ -7,6 +7,9 @@ signal canvas_input(event: InputEvent)
 @export var camera: CanvasCamera
 
 var _project: Project
+# Keep the preview through a page redraw while its layer is being dragged.
+var _moving_texture: Texture2D
+var _moving_offset := Vector2.ZERO
 
 @onready var control_node: Control = $Control
 @onready var layers_node: Node2D = $ProjectViewport/Layers
@@ -71,11 +74,6 @@ func attach_project(project: Project) -> void:
 			dynamic_node.remove_child(node)
 			node.queue_free()
 		onion_skin_renderer.attach_project(null)
-
-
-# Keep the preview through a page redraw while its layer is being dragged.
-var _moving_texture: Texture2D
-var _moving_offset := Vector2.ZERO
 
 
 func preview_layer_move(texture: Texture2D, offset: Vector2) -> void:

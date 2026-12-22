@@ -216,13 +216,19 @@ static func _replay_edit(owner: WeakRef, page: Page, id: int, pixels: Image, rec
 		project._restore_edit(page, id, pixels, rect)
 
 
-static func _replay_layers(owner: WeakRef, page: Page, changes: Array[Page.LayerChange], adding: bool, selected: int) -> void:
+static func _replay_layers(
+		owner: WeakRef, page: Page, changes: Array[Page.LayerChange],
+		adding: bool, selected: int
+) -> void:
 	var project: Project = owner.get_ref()
 	if project:
 		project._apply_layers(page, changes, adding, selected)
 
 
-static func _replay_frame(owner: WeakRef, page: Page, idx: int, adding: bool, selected: int, layer: int) -> void:
+static func _replay_frame(
+		owner: WeakRef, page: Page, idx: int,
+		adding: bool, selected: int, layer: int
+) -> void:
 	var project: Project = owner.get_ref()
 	if project:
 		project._apply_frame(page, idx, adding, selected, layer)
@@ -241,7 +247,10 @@ func _restore_edit(page: Page, id: int, pixels: Image, rect: Rect2i) -> void:
 		page.set_layer(idx, pixels.duplicate())
 
 
-func _record_edit(page: Page, idx: int, before: Image, after: Image, rect: Rect2i, execute: bool) -> void:
+func _record_edit(
+		page: Page, idx: int, before: Image, after: Image,
+		rect: Rect2i, execute: bool
+) -> void:
 	var id := page.layer_id(idx)
 	if id == 0 or not frames.has(page):
 		return
@@ -293,11 +302,16 @@ func _change_layers(page: Page, changes: Array[Page.LayerChange], adding: bool) 
 				next -= 1
 	undo_redo.create_action("Insert Layers" if adding else "Delete Layers")
 	undo_redo.add_do_method(Project._replay_layers.bind(weakref(self), page, changes, adding, next))
-	undo_redo.add_undo_method(Project._replay_layers.bind(weakref(self), page, changes, not adding, selected))
+	undo_redo.add_undo_method(Project._replay_layers.bind(
+		weakref(self), page, changes, not adding, selected
+	))
 	undo_redo.commit_action()
 
 
-func _apply_layers(page: Page, changes: Array[Page.LayerChange], adding: bool, selected: int) -> void:
+func _apply_layers(
+		page: Page, changes: Array[Page.LayerChange],
+		adding: bool, selected: int
+) -> void:
 	if not frames.has(page):
 		return
 	var active := frames[current_frame] == page
@@ -319,8 +333,12 @@ func new_page() -> void:
 func _change_frame(page: Page, idx: int, adding: bool, next: int) -> void:
 	finish_pending_edit.emit()
 	undo_redo.create_action("Add Frame" if adding else "Delete Frame")
-	undo_redo.add_do_method(Project._replay_frame.bind(weakref(self), page, idx, adding, next, current_layer))
-	undo_redo.add_undo_method(Project._replay_frame.bind(weakref(self), page, idx, not adding, current_frame, current_layer))
+	undo_redo.add_do_method(Project._replay_frame.bind(
+		weakref(self), page, idx, adding, next, current_layer
+	))
+	undo_redo.add_undo_method(Project._replay_frame.bind(
+		weakref(self), page, idx, not adding, current_frame, current_layer
+	))
 	undo_redo.commit_action()
 
 
